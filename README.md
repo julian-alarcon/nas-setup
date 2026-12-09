@@ -730,7 +730,7 @@ Security notes:
 [https://dawarich.app](https://dawarich.app)
 
 Self-hosted location-history / GPS-tracking app (Google Timeline alternative).
-Uses PostgreSQL/PostGIS plus Redis (four containers). Published through Caddy
+Uses PostgreSQL/PostGIS plus Redis (three containers). Published through Caddy
 at `https://YOUR_DAWARICH_DOMAIN:35000/`.
 
 Datasets:
@@ -764,21 +764,21 @@ rotating it invalidates all sessions.
 3. **Install via custom YAML**: use
    [`config/dawarich/compose.yml`](config/dawarich/compose.yml), adapted from the
    [official compose](https://github.com/Freika/dawarich/blob/master/docker/docker-compose.yml):
-   named volumes replaced by bind mounts; image pinned to `1.16.0` (not
+   named volumes replaced by bind mounts; image pinned to `1.24.0` (not
    `:latest`); `PUID`/`PGID` set to `568`; resource limits sized for a 2-user
    household. Only `dawarich_app` publishes a host port (`30081` -> container
    `3000`), matching the `dawarich` site block in the Caddyfile.
 
-   Four containers: `dawarich_db` (PostgreSQL/PostGIS), `dawarich_redis`,
-   `dawarich_app` (Rails/Puma), `dawarich_sidekiq` (background jobs). All
-   env/placeholders live in the file above.
+   Three containers: `dawarich_db` (PostgreSQL/PostGIS), `dawarich_redis`,
+   `dawarich_app` (Rails/Puma with embedded Sidekiq, `SIDEKIQ_EMBEDDED=true`).
+   All env/placeholders live in the file above.
 
 4. **Fill in the placeholders.** The YAML editor takes no `.env`, so replace
-   all `"<POSTGRES_PASSWORD>"` (3x), `"<SECRET_KEY_BASE>"` (2x), SMTP
-   placeholders (2x each), and `"<CHIBIGEO_API_KEY>"` (2x) with real values in
+   all `"<POSTGRES_PASSWORD>"` (2x), `"<SECRET_KEY_BASE>"`, the SMTP
+   placeholders, and `"<CHIBIGEO_API_KEY>"` with real values in
    the file before installing. Keep the double quotes.
 
-5. Click **Install** and watch the **Containers** tab until all four services
+5. Click **Install** and watch the **Containers** tab until all three services
    are healthy. First-boot Rails migrations can take a few minutes.
 
 ##### DNS and port forwarding Dawarich
@@ -796,8 +796,8 @@ Log in at `https://YOUR_DAWARICH_DOMAIN:35000/` with the seeded admin
 - Disable public self-registration.
 - Point tracking clients (OwnTracks, Overland, Dawarich iOS/Android) at the
   instance using the per-user API key under **Settings**.
-- SMTP is set on both app and sidekiq (Sidekiq delivers mail). Email links are
-  hardcoded to `https://` since Dawarich 1.7.6.
+- SMTP and reverse geocoding are set on `dawarich_app` (it also runs the jobs).
+  Email links are hardcoded to `https://` since Dawarich 1.7.6.
 - Back up the PostgreSQL cluster with `pg_dumpall` (covered below); the
   `public/`, `watched/`, and `storage/` dirs are covered by dataset snapshots.
 
